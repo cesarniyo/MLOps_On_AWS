@@ -1,0 +1,112 @@
+name: Terraform Re-usable pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      dev:
+        description: "Deploy dev"
+        required: false
+        type: boolean
+        default: false
+      qa:
+        description: "Deploy qa"
+        required: false
+        type: boolean
+        default: false
+      prd:
+        description: "Deploy prd"
+        required: false
+        type: boolean
+        default: false
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+env:
+  AWS_REGION: "us-east-2"
+  ROLE_TO_ASSUME: "arn:aws:iam::927765266034:role/dealstands-dev-oidc"# Has to be team token not enterprise one
+  TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+  TERRAFORM_DIRECTORY: "terraform"
+
+
+jobs: 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    outputs:
+      init_outcome: ${{ steps.init.outcome }}
+      fmt_outcome: ${{ steps.fmt.outcome }}
+      validate_outcome: ${{ steps.validate.outcome }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3 
+
+      - name: Run Build Action
+        uses:  ./.github/actions/build      
+
+
+  dev:
+    if: ${{ (github.event.inputs.dev && github.event.inputs.dev == 'true') || github.ref == 'refs/heads/main' }}
+    needs: [build]
+    name: Deploy to Dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3 
+
+      - name: Run Dev Action
+        uses:  ./.github/actions/dev      
+
+
+      # - name: Deploy App to EKS
+      #   uses: ./.github/actions/deploy-on-eks
+      #   with:
+      #     role_to_assume: ${{ env.ROLE_TO_ASSUME }}
+      #     aws_region: ${{ env.AWS_REGION }}
+      #     ecr_repository: "test-aiops-use2-flask-books-app"
+      #     cluster_name: "test-aiops-use2-eks"
+      #     deployment_name: "flask-app"
+      #     container_name: "flask-app"
+      #     app_directory: "application"
+      #     k8s_manifests_dir: "application/kube-app-postgres"
+      #     openai_api_key: ${{ secrets.OPENAI_API_KEY }}
+
+
+
+
+  # ===============================QA and PRD stages are commented out for now===============================
+  # qa:
+  #   if: ${{ (github.event.inputs.qa && github.event.inputs.qa == 'true') || github.ref == 'refs/heads/main' }}
+  #   needs: [build, dev]
+  #   name: Deploy to QA
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: Checkout Repository
+  #       uses: actions/checkout@v3 
+
+  #     - name: Run QA Action
+  #       uses:  ./.github/actions/qa      
+
+
+
+  # prd:
+  #   if: ${{ github.ref == 'refs/heads/main' }}
+  #   needs: [build, dev, qa]
+  #   name: Deploy to Production
+  #   runs-on: ubuntu-latest
+  #   environment: production
+  #   steps:
+  #     - name: Checkout Repository
+  #       uses: actions/checkout@v3 
+
+  #     - name: Run Production Action
+  #       uses:  ./.github/actions/prd
+
