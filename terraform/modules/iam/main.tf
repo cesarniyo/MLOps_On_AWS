@@ -1,5 +1,10 @@
 data "aws_caller_identity" "current" {}
 
+locals {
+  datazone_service  = join(".", ["datazone", "amazonaws", "com"])
+  sagemaker_service = join(".", ["sagemaker", "amazonaws", "com"])
+}
+
 # ==========================================
 # 1. UNIFIED STUDIO DOMAIN ROLE (EXEC + SERVICE)
 # ==========================================
@@ -12,7 +17,7 @@ resource "aws_iam_role" "smus_domain" {
       {
         Effect = "Allow"
         Principal = {
-          Service = "amazonaws.com"
+          Service = local.datazone_service
         }
         Action = [
           "sts:AssumeRole",
@@ -31,7 +36,7 @@ resource "aws_iam_role" "smus_domain" {
       {
         Effect = "Allow"
         Principal = {
-          Service = "amazonaws.com"
+          Service = local.datazone_service
         }
         Action = "sts:AssumeRole"
         Condition = {
@@ -67,8 +72,8 @@ resource "aws_iam_role" "sagemaker_exec" {
         Effect = "Allow"
         Principal = {
           Service = [
-            "amazonaws.com",
-            "amazonaws.com"
+            local.sagemaker_service,
+            local.datazone_service
           ]
         }
         Action = [
