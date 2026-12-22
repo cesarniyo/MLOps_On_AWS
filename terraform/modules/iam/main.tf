@@ -1,8 +1,10 @@
+data "aws_caller_identity" "current" {}
+
 # ==========================================
-# 1. EKS CONTROL PLANE ROLE
+# 1. UNIFIED STUDIO DOMAIN ROLE (EXEC + SERVICE)
 # ==========================================
-resource "aws_iam_role" "eks_cluster" {
-  name = "${var.name_prefix}-eks-cluster-role"
+resource "aws_iam_role" "smus_domain" {
+  name = "${var.name_prefix}-smus-domain-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -10,56 +12,90 @@ resource "aws_iam_role" "eks_cluster" {
       {
         Effect = "Allow"
         Principal = {
-          Service = "eks.amazonaws.com"
+          Service = "amazonaws.com"
         }
-        Action = "sts:AssumeRole"
-      }
-    ]
-  })
-}
-
-resource "aws_iam_role_policy_attachment" "eks_cluster_policy" {
-  role       = aws_iam_role.eks_cluster.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
-}
-
-# ==========================================
-# 2. EKS WORKER NODE ROLE
-# ==========================================
-resource "aws_iam_role" "eks_nodes" {
-  name = "${var.name_prefix}-eks-node-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
+        Action = [
+          "sts:AssumeRole",
+          "sts:TagSession",
+          "sts:SetContext"
+        ]
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+          "ForAllValues:StringLike" = {
+            "aws:TagKeys" = ["datazone*"]
+          }
+        }
+      },
       {
         Effect = "Allow"
         Principal = {
-          Service = "ec2.amazonaws.com"
+          Service = "amazonaws.com"
         }
         Action = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
       }
     ]
   })
 }
 
-resource "aws_iam_role_policy_attachment" "eks_node_policies" {
+resource "aws_iam_role_policy_attachment" "smus_domain_policies" {
   for_each = toset([
-    "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
-    "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
-    "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+    "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainExecutionRolePolicy",
+    "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainServiceRolePolicy"
   ])
 
-  role       = aws_iam_role.eks_nodes.name
+  role       = aws_iam_role.smus_domain.name
   policy_arn = each.value
 }
 
 # ==========================================
-# 3. CUSTOM S3 ACCESS FOR WORKER NODES
+# 2. SAGEMAKER COMPUTE & PROJECT EXECUTION ROLE
+# ==========================================
+resource "aws_iam_role" "sagemaker_exec" {
+  name = "${var.name_prefix}-sagemaker-exec-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = [
+            "amazonaws.com",
+            "amazonaws.com"
+          ]
+        }
+        Action = [
+          "sts:AssumeRole",
+          "sts:TagSession"
+        ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "sagemaker_exec_policies" {
+  for_each = toset([
+    "arn:aws:iam::aws:policy/AmazonSageMakerFullAccess",
+    "arn:aws:iam::aws:policy/AmazonDataZoneFullUserAccess"
+  ])
+
+  role       = aws_iam_role.sagemaker_exec.name
+  policy_arn = each.value
+}
+
+# ==========================================
+# 3. CUSTOM S3 ACCESS FOR SAGEMAKER
 # ==========================================
 resource "aws_iam_policy" "s3_access" {
-  name        = "${var.name_prefix}-eks-s3-access"
-  description = "Allow EKS worker nodes to access S3 bucket cesar5000"
+  name        = "${var.name_prefix}-sagemaker-s3-access"
+  description = "Allow SageMaker jobs, notebooks, and endpoints to access S3 bucket cesar5000"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -77,6 +113,6 @@ resource "aws_iam_policy" "s3_access" {
 }
 
 resource "aws_iam_role_policy_attachment" "attach_s3_access" {
-  role       = aws_iam_role.eks_nodes.name
+  role       = aws_iam_role.sagemaker_exec.name
   policy_arn = aws_iam_policy.s3_access.arn
 }

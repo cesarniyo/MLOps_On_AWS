@@ -17,3 +17,57 @@ module "network" {
   bastion_public_key_string = var.bastion_public_key_string
 }
 
+
+
+# -----------------------------------------------------------
+# Sagemaker Unified Studio
+# -----------------------------------------------------------
+# 1. Unified Studio (DataZone V2) Domain
+resource "aws_datazone_domain" "unified_studio" {
+  name                  = "mlops-unified-studio"
+  domain_version        = "V2"
+  domain_execution_role = module.iam.smus_domain_role_arn
+  service_role          = module.iam.smus_domain_role_arn
+}
+
+# 2. Unified Studio Project
+resource "aws_datazone_project" "ml_project" {
+  domain_identifier   = aws_datazone_domain.unified_studio.id
+  name                = "ml-training-inference-project"
+  description         = "Project for ML training, batch inference, and real-time endpoints"
+  skip_deletion_check = true
+}
+
+# 3. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
+resource "aws_sagemaker_domain" "compute_domain" {
+  domain_name = "smus-compute-domain"
+  auth_mode   = "IAM"
+  vpc_id      = module.network.vpc_id
+  subnet_ids  = module.network.subnet_id_private
+
+  default_user_settings {
+    execution_role = module.iam.sagemaker_exec_role_arn
+
+    jupyter_lab_app_settings {
+      app_lifecycle_management {
+        idle_settings {
+          lifecycle_management        = "ENABLED"
+          idle_timeout_in_minutes     = 60
+          min_idle_timeout_in_minutes = 60
+          max_idle_timeout_in_minutes = 60
+        }
+      }
+    }
+
+    code_editor_app_settings {
+      app_lifecycle_management {
+        idle_settings {
+          lifecycle_management        = "ENABLED"
+          idle_timeout_in_minutes     = 60
+          min_idle_timeout_in_minutes = 60
+          max_idle_timeout_in_minutes = 60
+        }
+      }
+    }
+  }
+}

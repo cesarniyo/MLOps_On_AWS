@@ -1,9 +1,7 @@
-output "eks_cluster_role_arn" {
-  description = "ARN of the EKS control plane IAM role"
-  value       = aws_iam_role.eks_cluster.arn
+output "smus_domain_role_arn" {
+  value = aws_iam_role.smus_domain.arn
 }
 
-output "eks_node_role_arn" {
-  description = "ARN of the EKS worker node IAM role"
-  value       = aws_iam_role.eks_nodes.arn
+output "sagemaker_exec_role_arn" {
+  value = aws_iam_role.sagemaker_exec.arn
 }
