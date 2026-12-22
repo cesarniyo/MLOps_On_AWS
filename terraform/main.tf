@@ -18,7 +18,6 @@ module "network" {
 }
 
 
-
 # -----------------------------------------------------------
 # Sagemaker Unified Studio
 # -----------------------------------------------------------
@@ -30,15 +29,23 @@ resource "aws_datazone_domain" "unified_studio" {
   service_role          = module.iam.smus_domain_role_arn
 }
 
-# 2. Unified Studio Project
-resource "aws_datazone_project" "ml_project" {
-  domain_identifier   = aws_datazone_domain.unified_studio.id
-  name                = "ml-training-inference-project"
-  description         = "Project for ML training, batch inference, and real-time endpoints"
-  skip_deletion_check = true
+# 2. Unified Studio Project Profile
+resource "awscc_datazone_project_profile" "ml_profile" {
+  domain_identifier = aws_datazone_domain.unified_studio.id
+  name              = "mlops-project-profile"
+  description       = "Default profile for ML training and inference projects"
+  status            = "ENABLED"
 }
 
-# 3. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
+# 3. Unified Studio Project (V2 requires project_profile_id)
+resource "awscc_datazone_project" "ml_project" {
+  domain_identifier  = aws_datazone_domain.unified_studio.id
+  name               = "ml-training-inference-project"
+  description        = "Project for ML training, batch inference, and real-time endpoints"
+  project_profile_id = awscc_datazone_project_profile.ml_profile.id
+}
+
+# 4. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
 resource "aws_sagemaker_domain" "compute_domain" {
   domain_name = "smus-compute-domain"
   auth_mode   = "IAM"
