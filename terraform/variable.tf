@@ -17,3 +17,11 @@
 #       - name: Terraform Apply
 #         run: terraform apply -var-file={env}-auto.tfvars-auto-approve
 
+
+variable "my_home_ip_cidr" {
+  type = string
+}
+
+variable "bastion_public_key_string" {
+  type = string
+}

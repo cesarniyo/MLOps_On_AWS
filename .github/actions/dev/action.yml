@@ -30,14 +30,14 @@ runs:
         terraform plan
       shell: bash
 
-    # - name: Terraform Apply
-    #   run: |
-    #     cd ${{ env.TERRAFORM_DIRECTORY }}
-    #     terraform apply -auto-approve
-    #   shell: bash
-
-    - name: Terraform Destroy
+    - name: Terraform Apply
       run: |
         cd ${{ env.TERRAFORM_DIRECTORY }}
-        terraform destroy -auto-approve
-      shell: bash      
+        terraform apply -auto-approve
+      shell: bash
+
+    # - name: Terraform Destroy
+    #   run: |
+    #     cd ${{ env.TERRAFORM_DIRECTORY }}
+    #     terraform destroy -auto-approve
+    #   shell: bash      
