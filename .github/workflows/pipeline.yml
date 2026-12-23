@@ -62,8 +62,8 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v3 
 
-      - name: Run Dev Action
-        uses:  ./.github/actions/dev      
+      # - name: Run Dev Action
+      #   uses:  ./.github/actions/dev      
 
 
       #==========================================
@@ -78,7 +78,7 @@ jobs:
       - name: Upsert & Run Training Pipeline
         if: ${{ github.event_name == 'push' || github.event.inputs.run_training == 'true' }}
         run: |
-          python pipelines/training_pipeline.py \
+          python application/pipelines/training_pipeline.py \
             --region "$AWS_REGION" \
             --role-arn "$ROLE_TO_ASSUME" \
             --bucket "logic-mlops-use2-aa-dev-s3" \
@@ -90,7 +90,7 @@ jobs:
       # - name: Create or Update Real-Time Endpoint
       #   if: ${{ github.event_name == 'push' || github.event.inputs.deploy_realtime_endpoint == 'true' }}
       #   run: |
-      #     python pipelines/deploy_endpoint.py \
+      #     python application/pipelines/deploy_endpoint.py \
       #       --region "$AWS_REGION" \
       #       --role-arn "$SAGEMAKER_ROLE_ARN" \
       #       --bucket "$S3_BUCKET" \
@@ -101,7 +101,7 @@ jobs:
 
       # - name: Upsert (and Optionally Run) Batch Inference Pipeline
       #   run: |
-      #     python pipelines/inference_pipeline.py \
+      #     python application/pipelines/inference_pipeline.py \
       #       --region "$AWS_REGION" \
       #       --role-arn "$SAGEMAKER_ROLE_ARN" \
       #       --bucket "$S3_BUCKET" \
