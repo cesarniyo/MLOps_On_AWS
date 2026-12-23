@@ -1,4 +1,6 @@
 import os
+os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-2")
+
 import argparse
 import boto3
 from sagemaker.core import image_uris
@@ -9,19 +11,18 @@ from sagemaker.core.shapes import (
     ProcessingS3Input,
     ProcessingS3Output,
 )
+from sagemaker.core.workflow.functions import Join
 from sagemaker.core.workflow.parameters import ParameterInteger, ParameterString
 from sagemaker.core.workflow.pipeline_context import PipelineSession
 from sagemaker.mlops.workflow.model_step import ModelStep
 from sagemaker.mlops.workflow.pipeline import Pipeline
-from sagemaker.mlops.workflow.steps import ProcessingStep, TrainingStep
+from sagemaker.mlops.workflow.steps import ProcessingStep
 from sagemaker.serve.model_builder import ModelBuilder
-from sagemaker.train import ModelTrainer
-from sagemaker.train.configs import Compute, InputData, OutputDataConfig
 
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PREPROCESS_SCRIPT = os.path.join(BASE_DIR, "src", "preprocess.py")
-
+TRAIN_SCRIPT = os.path.join(BASE_DIR, "src", "train_xgb.py")
 
 
 def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: str) -> Pipeline:
@@ -34,7 +35,7 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
     )
     instance_count = ParameterInteger(name="TrainingInstanceCount", default_value=1)
     training_instance_type = ParameterString(
-        name="TrainingInstanceType", default_value="ml.m4.xlarge", #"ml.m5.large",
+        name="TrainingInstanceType", default_value="ml.t3.medium",  # "ml.m4.xlarge", "ml.m5.large"
     )
 
     # Step 1: Data Preprocessing
@@ -47,7 +48,7 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
     processor = ScriptProcessor(
         image_uri=sklearn_image_uri,
         command=["python3"],
-        instance_type="ml.t3.medium", #"ml.m5.large",
+        instance_type="ml.t3.medium",  # "ml.m5.large",
         instance_count=1,
         base_job_name="mlops-preprocess",
         role=role_arn,
@@ -90,66 +91,76 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
         ),
     )
 
-    # Step 2: Model Training (XGBoost)
+    # Step 2: Model Training (XGBoost via ScriptProcessor on ml.t3.medium)
     xgb_image_uri = image_uris.retrieve(
         framework="xgboost",
         region=region,
         version="1.7-1",
     )
 
-    trainer = ModelTrainer(
-        training_image=xgb_image_uri,
-        compute=Compute(
-            instance_type=training_instance_type,
-            instance_count=instance_count,
-        ),
-        output_data_config=OutputDataConfig(
-            s3_output_path=f"s3://{bucket}/models/artifacts"
-        ),
-        hyperparameters={
-            "objective": "reg:squarederror",
-            "num_round": 100,
-            "max_depth": 5,
-            "eta": 0.2,
-        },
-        # hyperparameters={
-        #     "objective": "binary:logistic",
-        #     "num_round": 100,
-        #     "max_depth": 5,
-        #     "eta": 0.2,
-        # },
-
+    train_processor = ScriptProcessor(
+        image_uri=xgb_image_uri,
+        command=["python3"],
+        instance_type=training_instance_type,
+        instance_count=instance_count,
         base_job_name="mlops-train",
         role=role_arn,
         sagemaker_session=pipeline_session,
     )
 
-    step_train = TrainingStep(
+    step_train = ProcessingStep(
         name="TrainModel",
-        step_args=trainer.train(
-            input_data_config=[
-                InputData(
-                    channel_name="train",
-                    data_source=step_process.properties.ProcessingOutputConfig.Outputs[
-                        "train"
-                    ].S3Output.S3Uri,
-                    content_type="text/csv",
+        step_args=train_processor.run(
+            code=TRAIN_SCRIPT,
+            inputs=[
+                ProcessingInput(
+                    input_name="train",
+                    s3_input=ProcessingS3Input(
+                        s3_uri=step_process.properties.ProcessingOutputConfig.Outputs[
+                            "train"
+                        ].S3Output.S3Uri,
+                        local_path="/opt/ml/processing/train",
+                        s3_data_type="S3Prefix",
+                        s3_input_mode="File",
+                    ),
                 ),
-                InputData(
-                    channel_name="validation",
-                    data_source=step_process.properties.ProcessingOutputConfig.Outputs[
-                        "validation"
-                    ].S3Output.S3Uri,
-                    content_type="text/csv",
+                ProcessingInput(
+                    input_name="validation",
+                    s3_input=ProcessingS3Input(
+                        s3_uri=step_process.properties.ProcessingOutputConfig.Outputs[
+                            "validation"
+                        ].S3Output.S3Uri,
+                        local_path="/opt/ml/processing/validation",
+                        s3_data_type="S3Prefix",
+                        s3_input_mode="File",
+                    ),
                 ),
-            ]
+            ],
+            outputs=[
+                ProcessingOutput(
+                    output_name="model",
+                    s3_output=ProcessingS3Output(
+                        s3_uri=f"s3://{bucket}/models/artifacts",
+                        local_path="/opt/ml/processing/model",
+                        s3_upload_mode="EndOfJob",
+                    ),
+                )
+            ],
         ),
     )
 
     # Step 3: Register Model in SageMaker Model Registry
+    model_artifact_uri = Join(
+        on="/",
+        values=[
+            step_train.properties.ProcessingOutputConfig.Outputs["model"].S3Output.S3Uri,
+            "model.tar.gz",
+        ],
+    )
+
     model_builder = ModelBuilder(
         image_uri=xgb_image_uri,
-        s3_model_data_url=step_train.properties.ModelArtifacts.S3ModelArtifacts,
+        s3_model_data_url=model_artifact_uri,
         role_arn=role_arn,
         sagemaker_session=pipeline_session,
     )
@@ -198,5 +209,13 @@ if __name__ == "__main__":
     print(f"Started training pipeline execution: {execution.arn}")
 
     if args.wait:
-        execution.wait()
-        print("Training pipeline execution completed.")
+        try:
+            execution.wait()
+            print("Training pipeline execution completed.")
+        except Exception as e:
+            print(f"\nPipeline execution failed: {e}\n--- Step Details ---")
+            for step in execution.list_steps():
+                if step.get("StepStatus") == "Failed":
+                    print(f"Failed Step: {step.get('StepName')}")
+                    print(f"Failure Reason: {step.get('FailureReason')}")
+            raise
