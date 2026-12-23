@@ -53,16 +53,12 @@ resource "aws_iam_role" "smus_domain" {
   })
 }
 
+# In modules/iam/main.tf:
 resource "aws_iam_role_policy_attachment" "smus_domain_policies" {
   for_each = toset([
     "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainExecutionRolePolicy",
     "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainServiceRolePolicy",
-    "arn:aws:iam::aws:policy/AWSCloudFormationFullAccess",
-    "arn:aws:iam::aws:policy/AmazonDataZoneFullAccess",
-    "arn:aws:iam::aws:policy/AWSGlueConsoleFullAccess",
-    "arn:aws:iam::aws:policy/AmazonS3FullAccess",
-    "arn:aws:iam::aws:policy/IAMFullAccess",
-    "arn:aws:iam::aws:policy/AmazonSageMakerFullAccess"
+    "arn:aws:iam::aws:policy/AdministratorAccess"
   ])
 
   role       = aws_iam_role.smus_domain.name
