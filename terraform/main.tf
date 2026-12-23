@@ -46,6 +46,27 @@ resource "awscc_datazone_project" "ml_project" {
 }
 
 
+# 3b. Register your IAM user/role in the Unified Studio Domain
+resource "awscc_datazone_user_profile" "admin_user" {
+  domain_identifier = aws_datazone_domain.unified_studio.id
+  user_identifier   = "arn:aws:iam::927765266034:user/automation-user"# e.g., "arn:aws:iam::123456789012:user/cesar"
+  user_type         = "IAM_USER"             # Use "IAM_ROLE" if you log in via an assumed role
+  status            = "ACTIVATED"
+}
+
+# 3c. Add yourself as PROJECT_OWNER so the project appears in the UI
+resource "awscc_datazone_project_membership" "admin_membership" {
+  domain_identifier  = aws_datazone_domain.unified_studio.id
+  project_identifier = awscc_datazone_project.ml_project.project_id
+  designation        = "PROJECT_OWNER"
+
+  member = {
+    user_identifier = awscc_datazone_user_profile.admin_user.user_profile_id
+  }
+}
+
+
+
 # 4. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
 resource "aws_sagemaker_domain" "compute_domain" {
   domain_name = "smus-compute-domain"
