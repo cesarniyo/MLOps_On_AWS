@@ -47,7 +47,7 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
     processor = ScriptProcessor(
         image_uri=sklearn_image_uri,
         command=["python3"],
-        instance_type="ml.m5.large",
+        instance_type="ml.t3.medium", #"ml.m5.large",
         instance_count=1,
         base_job_name="mlops-preprocess",
         role=role_arn,
