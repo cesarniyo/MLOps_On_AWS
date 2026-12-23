@@ -58,12 +58,16 @@ resource "aws_iam_role_policy_attachment" "smus_domain_policies" {
     "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainExecutionRolePolicy",
     "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainServiceRolePolicy",
     "arn:aws:iam::aws:policy/AWSCloudFormationFullAccess",
-    "arn:aws:iam::aws:policy/AmazonDataZoneFullAccess"
+    "arn:aws:iam::aws:policy/AmazonDataZoneFullAccess",
+    "arn:aws:iam::aws:policy/AWSGlueConsoleFullAccess",
+    "arn:aws:iam::aws:policy/AmazonS3FullAccess",
+    "arn:aws:iam::aws:policy/IAMFullAccess"
   ])
 
   role       = aws_iam_role.smus_domain.name
   policy_arn = each.value
 }
+
 
 # ==========================================
 # 2. SAGEMAKER COMPUTE & PROJECT EXECUTION ROLE
