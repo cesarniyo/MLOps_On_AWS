@@ -125,7 +125,7 @@ removed {
 # 3. Unified Studio Project
 resource "awscc_datazone_project" "ml_project_v3" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
-  name               = "ml-training-inference-project-v2"
+  name               = "ml-training-inference-project-v3"
   description        = "Project for ML training, batch inference, and real-time endpoints"
   project_profile_id = awscc_datazone_project_profile.ml_profile.project_profile_id
 
