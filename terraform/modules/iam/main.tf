@@ -1,12 +1,13 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  datazone_service  = join(".", ["datazone", "amazonaws", "com"])
-  sagemaker_service = join(".", ["sagemaker", "amazonaws", "com"])
+  datazone_service       = join(".", ["datazone", "amazonaws", "com"])
+  sagemaker_service      = join(".", ["sagemaker", "amazonaws", "com"])
+  cloudformation_service = join(".", ["cloudformation", "amazonaws", "com"])
 }
 
 # ==========================================
-# 1. UNIFIED STUDIO DOMAIN ROLE (EXEC + SERVICE)
+# 1. UNIFIED STUDIO DOMAIN & PROVISIONING ROLE
 # ==========================================
 resource "aws_iam_role" "smus_domain" {
   name = "${var.name_prefix}-smus-domain-role"
@@ -36,7 +37,10 @@ resource "aws_iam_role" "smus_domain" {
       {
         Effect = "Allow"
         Principal = {
-          Service = local.datazone_service
+          Service = [
+            local.datazone_service,
+            local.cloudformation_service
+          ]
         }
         Action = "sts:AssumeRole"
         Condition = {
@@ -52,7 +56,9 @@ resource "aws_iam_role" "smus_domain" {
 resource "aws_iam_role_policy_attachment" "smus_domain_policies" {
   for_each = toset([
     "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainExecutionRolePolicy",
-    "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainServiceRolePolicy"
+    "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainServiceRolePolicy",
+    "arn:aws:iam::aws:policy/AWSCloudFormationFullAccess",
+    "arn:aws:iam::aws:policy/AmazonDataZoneFullAccess"
   ])
 
   role       = aws_iam_role.smus_domain.name

@@ -43,6 +43,36 @@ data "aws_datazone_environment_blueprint" "tooling" {
   managed   = true
 }
 
+
+
+# 1d. Grant permission to create environments from the Tooling blueprint
+resource "awscc_datazone_policy_grant" "tooling_blueprint_grant" {
+  domain_identifier = aws_datazone_domain.unified_studio.id
+  entity_identifier = data.aws_datazone_environment_blueprint.tooling.id
+  entity_type       = "ENVIRONMENT_BLUEPRINT_CONFIGURATION"
+  policy_type       = "CREATE_ENVIRONMENT_FROM_BLUEPRINT"
+
+  detail = {
+    create_environment_from_blueprint = {}
+  }
+
+  principal = {
+    domain_unit = {
+      domain_unit_designation = "OWNER"
+      domain_unit_grant_filter = {
+        all_domain_units_grant_filter = {}
+      }
+      domain_unit_identifier = aws_datazone_domain.unified_studio.root_domain_unit_id
+    }
+  }
+
+  depends_on = [
+    aws_datazone_environment_blueprint_configuration.tooling
+  ]
+}
+
+
+
 resource "aws_datazone_environment_blueprint_configuration" "tooling" {
   domain_id                = aws_datazone_domain.unified_studio.id
   environment_blueprint_id = data.aws_datazone_environment_blueprint.tooling.id
@@ -113,6 +143,8 @@ resource "awscc_datazone_project_membership" "admin_membership" {
     user_identifier = awscc_datazone_user_profile.admin_user.user_profile_id
   }
 }
+
+
 
 
 # 4. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
