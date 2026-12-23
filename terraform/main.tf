@@ -117,47 +117,38 @@ resource "awscc_datazone_project_profile" "ml_profile" {
 
 
 
-# # 3. Unified Studio Project
-# resource "awscc_datazone_project" "ml_project_v4" {
-#   domain_identifier  = aws_datazone_domain.unified_studio.id
-#   name               = "ml-training-inference-project-v4"
-#   description        = "Project for ML training, batch inference, and real-time endpoints"
-#   project_profile_id = awscc_datazone_project_profile.ml_profile.project_profile_id
+# 3. Unified Studio Project
+resource "awscc_datazone_project" "ml_project_v4" {
+  domain_identifier  = aws_datazone_domain.unified_studio.id
+  name               = "ml-training-inference-project-v4"
+  description        = "Project for ML training, batch inference, and real-time endpoints"
+  project_profile_id = awscc_datazone_project_profile.ml_profile.project_profile_id
 
-#   depends_on = [
-#     awscc_datazone_policy_grant.tooling_blueprint_grant
-#   ]
-# }
-
-# # 3b. Register your IAM user in the Unified Studio Domain
-# resource "awscc_datazone_user_profile" "admin_user" {
-#   domain_identifier = aws_datazone_domain.unified_studio.id
-#   user_identifier   = "arn:aws:iam::927765266034:user/automation-user"
-#   user_type         = "IAM_USER"
-#   status            = "ACTIVATED"
-# }
-
-# # 3c. Add yourself as PROJECT_OWNER so the project appears in the UI
-# resource "awscc_datazone_project_membership" "admin_membership" {
-#   domain_identifier  = aws_datazone_domain.unified_studio.id
-#   project_identifier = awscc_datazone_project.ml_project_v4.project_id
-#   designation        = "PROJECT_OWNER"
-
-#   member = {
-#     user_identifier = awscc_datazone_user_profile.admin_user.user_profile_id
-#   }
-# }
-
-
-removed {
-  from = awscc_datazone_project.ml_project_v4
-
-  lifecycle {
-    destroy = false
-  }
+  depends_on = [
+    awscc_datazone_policy_grant.tooling_blueprint_grant,
+    module.iam,
+    module.network
+  ]
 }
 
+# 3b. Register your IAM user in the Unified Studio Domain
+resource "awscc_datazone_user_profile" "admin_user" {
+  domain_identifier = aws_datazone_domain.unified_studio.id
+  user_identifier   = "arn:aws:iam::927765266034:user/automation-user"
+  user_type         = "IAM_USER"
+  status            = "ACTIVATED"
+}
 
+# 3c. Add yourself as PROJECT_OWNER so the project appears in the UI
+resource "awscc_datazone_project_membership" "admin_membership" {
+  domain_identifier  = aws_datazone_domain.unified_studio.id
+  project_identifier = awscc_datazone_project.ml_project_v4.project_id
+  designation        = "PROJECT_OWNER"
+
+  member = {
+    user_identifier = awscc_datazone_user_profile.admin_user.user_profile_id
+  }
+}
 
 
 

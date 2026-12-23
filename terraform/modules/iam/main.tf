@@ -4,6 +4,7 @@ locals {
   datazone_service       = join(".", ["datazone", "amazonaws", "com"])
   sagemaker_service      = join(".", ["sagemaker", "amazonaws", "com"])
   cloudformation_service = join(".", ["cloudformation", "amazonaws", "com"])
+  glue_service           = join(".", ["glue", "amazonaws", "com"])
 }
 
 # ==========================================
@@ -39,7 +40,9 @@ resource "aws_iam_role" "smus_domain" {
         Principal = {
           Service = [
             local.datazone_service,
-            local.cloudformation_service
+            local.cloudformation_service,
+            local.sagemaker_service,
+            local.glue_service
           ]
         }
         Action = "sts:AssumeRole"
@@ -53,7 +56,6 @@ resource "aws_iam_role" "smus_domain" {
   })
 }
 
-# In modules/iam/main.tf:
 resource "aws_iam_role_policy_attachment" "smus_domain_policies" {
   for_each = toset([
     "arn:aws:iam::aws:policy/service-role/SageMakerStudioDomainExecutionRolePolicy",
@@ -64,24 +66,6 @@ resource "aws_iam_role_policy_attachment" "smus_domain_policies" {
   role       = aws_iam_role.smus_domain.name
   policy_arn = each.value
 }
-
-resource "aws_iam_role_policy" "smus_domain_lakeformation" {
-  name = "${var.name_prefix}-smus-domain-lakeformation"
-  role = aws_iam_role.smus_domain.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["lakeformation:*"]
-        Resource = "*"
-      }
-    ]
-  })
-}
-
-
 
 # ==========================================
 # 2. SAGEMAKER COMPUTE & PROJECT EXECUTION ROLE
