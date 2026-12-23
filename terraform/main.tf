@@ -76,16 +76,7 @@ resource "awscc_datazone_project_profile" "ml_profile" {
         aws_account_id = data.aws_caller_identity.current.account_id
       }
       aws_region = {
-        region_name = data.aws_region.current.name
-      }
-      configuration_parameters = {
-        parameter_overrides = [
-          {
-            name        = "sagemakerExecutionRoleArn"
-            value       = module.iam.sagemaker_exec_role_arn
-            is_editable = false
-          }
-        ]
+        region_name = data.aws_region.current.region
       }
     }
   ]
@@ -94,6 +85,7 @@ resource "awscc_datazone_project_profile" "ml_profile" {
     aws_datazone_environment_blueprint_configuration.tooling
   ]
 }
+
 
 # 3. Unified Studio Project (New name forces recreation with the Default IAM connection)
 resource "awscc_datazone_project" "ml_project" {
