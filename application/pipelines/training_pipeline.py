@@ -107,11 +107,18 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
             s3_output_path=f"s3://{bucket}/models/artifacts"
         ),
         hyperparameters={
-            "objective": "binary:logistic",
+            "objective": "reg:squarederror",
             "num_round": 100,
             "max_depth": 5,
             "eta": 0.2,
         },
+        # hyperparameters={
+        #     "objective": "binary:logistic",
+        #     "num_round": 100,
+        #     "max_depth": 5,
+        #     "eta": 0.2,
+        # },
+
         base_job_name="mlops-train",
         role=role_arn,
         sagemaker_session=pipeline_session,
