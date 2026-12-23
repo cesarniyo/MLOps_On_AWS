@@ -44,7 +44,6 @@ data "aws_datazone_environment_blueprint" "tooling" {
 }
 
 
-
 # 1d. Grant permission to create environments from the Tooling blueprint
 resource "awscc_datazone_policy_grant" "tooling_blueprint_grant" {
   domain_identifier = aws_datazone_domain.unified_studio.id
@@ -53,14 +52,14 @@ resource "awscc_datazone_policy_grant" "tooling_blueprint_grant" {
   policy_type       = "CREATE_ENVIRONMENT_FROM_BLUEPRINT"
 
   detail = {
-    create_environment_from_blueprint = {}
+    create_environment_from_blueprint = jsonencode({})
   }
 
   principal = {
     domain_unit = {
       domain_unit_designation = "OWNER"
       domain_unit_grant_filter = {
-        all_domain_units_grant_filter = {}
+        all_domain_units_grant_filter = jsonencode({})
       }
       domain_unit_identifier = aws_datazone_domain.unified_studio.root_domain_unit_id
     }
@@ -70,7 +69,6 @@ resource "awscc_datazone_policy_grant" "tooling_blueprint_grant" {
     aws_datazone_environment_blueprint_configuration.tooling
   ]
 }
-
 
 
 resource "aws_datazone_environment_blueprint_configuration" "tooling" {
