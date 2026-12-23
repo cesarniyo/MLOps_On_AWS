@@ -1,7 +1,6 @@
 # MAINTAINER Cesar NIYO "email@gmail.com"
 
 data "aws_region" "current" {}
-data "aws_caller_identity" "current" {}
 
 # -----------------------------------------------------------
 # Role Creation
