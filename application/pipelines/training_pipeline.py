@@ -30,7 +30,7 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
 
     input_data_uri = ParameterString(
         name="InputDataUri",
-        default_value=f"s3://{bucket}/data/raw/abalone.csv",
+        default_value=f"s3://{bucket}/data/abalone.csv",
     )
     instance_count = ParameterInteger(name="TrainingInstanceCount", default_value=1)
     training_instance_type = ParameterString(
