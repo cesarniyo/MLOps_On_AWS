@@ -2,6 +2,51 @@
 
 data "aws_region" "current" {}
 
+
+
+# Add temporarily to main.tf (while removing the old tooling_blueprint_grant block)
+removed {
+  from = awscc_datazone_policy_grant.tooling_blueprint_grant
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = aws_datazone_domain.unified_studio
+  lifecycle { destroy = false }
+}
+removed {
+  from = awscc_datazone_project_profile.ml_profile
+  lifecycle { destroy = false }
+}
+removed {
+  from = awscc_datazone_project.ml_project_v2
+  lifecycle { destroy = false }
+}
+removed {
+  from = awscc_datazone_user_profile.admin_user
+  lifecycle { destroy = false }
+}
+removed {
+  from = awscc_datazone_project_membership.admin_membership
+  lifecycle { destroy = false }
+}
+removed {
+  from = aws_datazone_environment_blueprint_configuration.tooling
+  lifecycle { destroy = false }
+}
+
+
+
+
+
+
+
+
+
+
 # -----------------------------------------------------------
 # Role Creation
 # -----------------------------------------------------------
@@ -42,19 +87,6 @@ data "aws_datazone_environment_blueprint" "tooling" {
   name      = "Tooling"
   managed   = true
 }
-
-
-
-# Add temporarily to main.tf (while removing the old tooling_blueprint_grant block)
-removed {
-  from = awscc_datazone_policy_grant.tooling_blueprint_grant
-
-  lifecycle {
-    destroy = false
-  }
-}
-
-
 
 
 
