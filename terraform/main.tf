@@ -115,11 +115,6 @@ resource "awscc_datazone_project_profile" "ml_profile" {
   ]
 }
 
-removed {
-  from = awscc_datazone_project.ml_project_v2
-  lifecycle { destroy = false }
-}
-
 
 
 # 3. Unified Studio Project
@@ -145,7 +140,7 @@ resource "awscc_datazone_user_profile" "admin_user" {
 # 3c. Add yourself as PROJECT_OWNER so the project appears in the UI
 resource "awscc_datazone_project_membership" "admin_membership" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
-  project_identifier = awscc_datazone_project.ml_project_v3.project_id
+  project_identifier = awscc_datazone_project.ml_project_v4.project_id
   designation        = "PROJECT_OWNER"
 
   member = {
