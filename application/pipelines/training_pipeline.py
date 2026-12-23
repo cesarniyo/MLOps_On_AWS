@@ -34,7 +34,7 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
     )
     instance_count = ParameterInteger(name="TrainingInstanceCount", default_value=1)
     training_instance_type = ParameterString(
-        name="TrainingInstanceType", default_value="ml.t3.medium", #"ml.m5.large",
+        name="TrainingInstanceType", default_value="ml.m4.xlarge", #"ml.m5.large",
     )
 
     # Step 1: Data Preprocessing
