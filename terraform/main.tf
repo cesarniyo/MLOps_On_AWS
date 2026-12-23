@@ -115,6 +115,13 @@ resource "awscc_datazone_project_profile" "ml_profile" {
   ]
 }
 
+removed {
+  from = awscc_datazone_project.ml_project_v2
+  lifecycle { destroy = false }
+}
+
+
+
 # 3. Unified Studio Project
 resource "awscc_datazone_project" "ml_project_v3" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
