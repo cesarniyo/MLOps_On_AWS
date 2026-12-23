@@ -61,7 +61,9 @@ resource "aws_iam_role_policy_attachment" "smus_domain_policies" {
     "arn:aws:iam::aws:policy/AmazonDataZoneFullAccess",
     "arn:aws:iam::aws:policy/AWSGlueConsoleFullAccess",
     "arn:aws:iam::aws:policy/AmazonS3FullAccess",
-    "arn:aws:iam::aws:policy/IAMFullAccess"
+    "arn:aws:iam::aws:policy/IAMFullAccess",
+    "arn:aws:iam::aws:policy/AWSLakeFormationDataAdmin",
+    "arn:aws:iam::aws:policy/AmazonSageMakerFullAccess"
   ])
 
   role       = aws_iam_role.smus_domain.name
