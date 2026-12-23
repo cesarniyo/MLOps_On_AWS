@@ -25,7 +25,7 @@ module "network" {
 # -----------------------------------------------------------
 # 1. Unified Studio (DataZone V2) Domain
 resource "aws_datazone_domain" "unified_studio" {
-  name                  = "mlops-unified-studio"
+  name                  = "mlops-unified-studio-v2"
   domain_version        = "V2"
   domain_execution_role = module.iam.smus_domain_role_arn
   service_role          = module.iam.smus_domain_role_arn
