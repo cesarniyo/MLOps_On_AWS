@@ -87,8 +87,8 @@ resource "awscc_datazone_project_profile" "ml_profile" {
 }
 
 
-# 3. Unified Studio Project (New name forces recreation with the Default IAM connection)
-resource "awscc_datazone_project" "ml_project" {
+# 3. Unified Studio Project (New resource block forces clean creation with Tooling blueprint)
+resource "awscc_datazone_project" "ml_project_v2" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
   name               = "ml-training-inference-project-v2"
   description        = "Project for ML training, batch inference, and real-time endpoints"
@@ -106,13 +106,14 @@ resource "awscc_datazone_user_profile" "admin_user" {
 # 3c. Add yourself as PROJECT_OWNER so the project appears in the UI
 resource "awscc_datazone_project_membership" "admin_membership" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
-  project_identifier = awscc_datazone_project.ml_project.project_id
+  project_identifier = awscc_datazone_project.ml_project_v2.project_id
   designation        = "PROJECT_OWNER"
 
   member = {
     user_identifier = awscc_datazone_user_profile.admin_user.user_profile_id
   }
 }
+
 
 # 4. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
 resource "aws_sagemaker_domain" "compute_domain" {
