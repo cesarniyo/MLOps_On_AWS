@@ -66,20 +66,49 @@ jobs:
         uses:  ./.github/actions/dev      
 
 
+      #==========================================
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-      # - name: Deploy App to EKS
-      #   uses: ./.github/actions/deploy-on-eks
-      #   with:
-      #     role_to_assume: ${{ env.ROLE_TO_ASSUME }}
-      #     aws_region: ${{ env.AWS_REGION }}
-      #     ecr_repository: "test-aiops-use2-flask-books-app"
-      #     cluster_name: "test-aiops-use2-eks"
-      #     deployment_name: "flask-app"
-      #     container_name: "flask-app"
-      #     app_directory: "application"
-      #     k8s_manifests_dir: "application/kube-app-postgres"
-      #     openai_api_key: ${{ secrets.OPENAI_API_KEY }}
+      - name: Install dependencies
+        run: pip install -r requirements.txt
 
+      - name: Upsert & Run Training Pipeline
+        if: ${{ github.event_name == 'push' || github.event.inputs.run_training == 'true' }}
+        run: |
+          python pipelines/training_pipeline.py \
+            --region "$AWS_REGION" \
+            --role-arn "$SAGEMAKER_ROLE_ARN" \
+            --bucket "$S3_BUCKET" \
+            --model-group "$MODEL_PACKAGE_GROUP" \
+            --domain-id "$SMUS_DOMAIN_ID" \
+            --project-id "$SMUS_PROJECT_ID" \
+            --wait
+
+      # - name: Create or Update Real-Time Endpoint
+      #   if: ${{ github.event_name == 'push' || github.event.inputs.deploy_realtime_endpoint == 'true' }}
+      #   run: |
+      #     python pipelines/deploy_endpoint.py \
+      #       --region "$AWS_REGION" \
+      #       --role-arn "$SAGEMAKER_ROLE_ARN" \
+      #       --bucket "$S3_BUCKET" \
+      #       --model-group "$MODEL_PACKAGE_GROUP" \
+      #       --endpoint-name "$ENDPOINT_NAME" \
+      #       --domain-id "$SMUS_DOMAIN_ID" \
+      #       --project-id "$SMUS_PROJECT_ID"
+
+      # - name: Upsert (and Optionally Run) Batch Inference Pipeline
+      #   run: |
+      #     python pipelines/inference_pipeline.py \
+      #       --region "$AWS_REGION" \
+      #       --role-arn "$SAGEMAKER_ROLE_ARN" \
+      #       --bucket "$S3_BUCKET" \
+      #       --model-group "$MODEL_PACKAGE_GROUP" \
+      #       --execute "${{ github.event.inputs.run_batch_inference || 'false' }}" \
+      #       --domain-id "$SMUS_DOMAIN_ID" \
+      #       --project-id "$SMUS_PROJECT_ID"
 
 
 
