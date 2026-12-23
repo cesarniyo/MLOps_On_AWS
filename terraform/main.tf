@@ -1,5 +1,8 @@
 # MAINTAINER Cesar NIYO "email@gmail.com"
 
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
 # -----------------------------------------------------------
 # Role Creation
 # -----------------------------------------------------------
@@ -17,7 +20,6 @@ module "network" {
   bastion_public_key_string = var.bastion_public_key_string
 }
 
-
 # -----------------------------------------------------------
 # Sagemaker Unified Studio
 # -----------------------------------------------------------
@@ -29,28 +31,84 @@ resource "aws_datazone_domain" "unified_studio" {
   service_role          = module.iam.smus_domain_role_arn
 }
 
-# 2. Unified Studio Project Profile
+# 1b. S3 Tooling Bucket required by DataZone Blueprints
+resource "aws_s3_bucket" "smus_tooling" {
+  bucket        = "amazon-datazone-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.name}-tooling"
+  force_destroy = true
+}
+
+# 1c. Look up and Enable the Managed "Tooling" Blueprint on the Domain
+data "aws_datazone_environment_blueprint" "tooling" {
+  domain_id = aws_datazone_domain.unified_studio.id
+  name      = "Tooling"
+  managed   = true
+}
+
+resource "aws_datazone_environment_blueprint_configuration" "tooling" {
+  domain_id                = aws_datazone_domain.unified_studio.id
+  environment_blueprint_id = data.aws_datazone_environment_blueprint.tooling.id
+  provisioning_role_arn    = module.iam.smus_domain_role_arn
+  manage_access_role_arn   = module.iam.smus_domain_role_arn
+  enabled_regions          = [data.aws_region.current.name]
+
+  regional_parameters = {
+    (data.aws_region.current.name) = {
+      S3Location = "s3://${aws_s3_bucket.smus_tooling.bucket}"
+      VpcId      = module.network.vpc_id
+      Subnets    = join(",", module.network.subnet_id_private)
+    }
+  }
+}
+
+# 2. Unified Studio Project Profile (Wired to Tooling Blueprint for Default IAM Connection)
 resource "awscc_datazone_project_profile" "ml_profile" {
   domain_identifier = aws_datazone_domain.unified_studio.id
   name              = "mlops-project-profile"
   description       = "Default profile for ML training and inference projects"
   status            = "ENABLED"
+
+  environment_configurations = [
+    {
+      name                     = "Tooling"
+      environment_blueprint_id = data.aws_datazone_environment_blueprint.tooling.id
+      deployment_mode          = "ON_CREATE"
+      deployment_order         = 0
+      aws_account = {
+        aws_account_id = data.aws_caller_identity.current.account_id
+      }
+      aws_region = {
+        region_name = data.aws_region.current.name
+      }
+      configuration_parameters = {
+        parameter_overrides = [
+          {
+            name        = "sagemakerExecutionRoleArn"
+            value       = module.iam.sagemaker_exec_role_arn
+            is_editable = false
+          }
+        ]
+      }
+    }
+  ]
+
+  depends_on = [
+    aws_datazone_environment_blueprint_configuration.tooling
+  ]
 }
 
-# 3. Unified Studio Project (V2 requires project_profile_id)
+# 3. Unified Studio Project (New name forces recreation with the Default IAM connection)
 resource "awscc_datazone_project" "ml_project" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
-  name               = "ml-training-inference-project"
+  name               = "ml-training-inference-project-v2"
   description        = "Project for ML training, batch inference, and real-time endpoints"
   project_profile_id = awscc_datazone_project_profile.ml_profile.project_profile_id
 }
 
-
 # 3b. Register your IAM user/role in the Unified Studio Domain
 resource "awscc_datazone_user_profile" "admin_user" {
   domain_identifier = aws_datazone_domain.unified_studio.id
-  user_identifier   = "arn:aws:iam::927765266034:user/automation-user"# e.g., "arn:aws:iam::123456789012:user/cesar"
-  user_type         = "IAM_USER"             # Use "IAM_ROLE" if you log in via an assumed role
+  user_identifier   = "arn:aws:iam::927765266034:user/automation-user"
+  user_type         = "IAM_USER"
   status            = "ACTIVATED"
 }
 
@@ -64,8 +122,6 @@ resource "awscc_datazone_project_membership" "admin_membership" {
     user_identifier = awscc_datazone_user_profile.admin_user.user_profile_id
   }
 }
-
-
 
 # 4. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
 resource "aws_sagemaker_domain" "compute_domain" {
