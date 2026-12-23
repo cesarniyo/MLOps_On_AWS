@@ -42,8 +42,9 @@ resource "awscc_datazone_project" "ml_project" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
   name               = "ml-training-inference-project"
   description        = "Project for ML training, batch inference, and real-time endpoints"
-  project_profile_id = awscc_datazone_project_profile.ml_profile.id
+  project_profile_id = awscc_datazone_project_profile.ml_profile.project_profile_id
 }
+
 
 # 4. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
 resource "aws_sagemaker_domain" "compute_domain" {
