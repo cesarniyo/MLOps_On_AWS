@@ -73,18 +73,18 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r application/requirements.txt
 
       - name: Upsert & Run Training Pipeline
         if: ${{ github.event_name == 'push' || github.event.inputs.run_training == 'true' }}
         run: |
           python pipelines/training_pipeline.py \
             --region "$AWS_REGION" \
-            --role-arn "$SAGEMAKER_ROLE_ARN" \
-            --bucket "$S3_BUCKET" \
-            --model-group "$MODEL_PACKAGE_GROUP" \
-            --domain-id "$SMUS_DOMAIN_ID" \
-            --project-id "$SMUS_PROJECT_ID" \
+            --role-arn "$ROLE_TO_ASSUME" \
+            --bucket "logic-mlops-use2-aa-dev-s3" \
+            --model-group "CESAR_MODEL_PACKAGE_GROUP" \
+            --domain-id "dzd-575hmbtf03jcdl" \
+            --project-id "drit6o2h155221" \
             --wait
 
       # - name: Create or Update Real-Time Endpoint
