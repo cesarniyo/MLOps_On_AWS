@@ -60,33 +60,33 @@ removed {
 
 
 
-# 1d. Grant permission for projects to create environments from the Tooling blueprint
-resource "awscc_datazone_policy_grant" "tooling_blueprint_grant" {
-  domain_identifier = aws_datazone_domain.unified_studio.id
-  entity_identifier = "${data.aws_caller_identity.current.account_id}:${data.aws_datazone_environment_blueprint.tooling.id}"
-  entity_type       = "ENVIRONMENT_BLUEPRINT_CONFIGURATION"
-  policy_type       = "CREATE_ENVIRONMENT_FROM_BLUEPRINT"
+# # 1d. Grant permission for projects to create environments from the Tooling blueprint
+# resource "awscc_datazone_policy_grant" "tooling_blueprint_grant" {
+#   domain_identifier = aws_datazone_domain.unified_studio.id
+#   entity_identifier = "${data.aws_caller_identity.current.account_id}:${data.aws_datazone_environment_blueprint.tooling.id}"
+#   entity_type       = "ENVIRONMENT_BLUEPRINT_CONFIGURATION"
+#   policy_type       = "CREATE_ENVIRONMENT_FROM_BLUEPRINT"
 
-  detail = {
-    create_environment_from_blueprint = jsonencode({})
-  }
+#   detail = {
+#     create_environment_from_blueprint = jsonencode({})
+#   }
 
-  principal = {
-    project = {
-      project_designation = "CONTRIBUTOR"
-      project_grant_filter = {
-        domain_unit_filter = {
-          domain_unit                = aws_datazone_domain.unified_studio.root_domain_unit_id
-          include_child_domain_units = true
-        }
-      }
-    }
-  }
+#   principal = {
+#     project = {
+#       project_designation = "CONTRIBUTOR"
+#       project_grant_filter = {
+#         domain_unit_filter = {
+#           domain_unit                = aws_datazone_domain.unified_studio.root_domain_unit_id
+#           include_child_domain_units = true
+#         }
+#       }
+#     }
+#   }
 
-  depends_on = [
-    aws_datazone_environment_blueprint_configuration.tooling
-  ]
-}
+#   depends_on = [
+#     aws_datazone_environment_blueprint_configuration.tooling
+#   ]
+# }
 
 
 
@@ -141,9 +141,9 @@ resource "awscc_datazone_project" "ml_project_v2" {
   description        = "Project for ML training, batch inference, and real-time endpoints"
   project_profile_id = awscc_datazone_project_profile.ml_profile.project_profile_id
 
-  depends_on = [
-    awscc_datazone_policy_grant.tooling_blueprint_grant
-  ]
+  # depends_on = [
+  #   awscc_datazone_policy_grant.tooling_blueprint_grant
+  # ]
 }
 
 
