@@ -20,9 +20,10 @@ from sagemaker.mlops.workflow.steps import ProcessingStep
 from sagemaker.serve.model_builder import ModelBuilder
 
 
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PREPROCESS_SCRIPT = os.path.join(BASE_DIR, "src", "preprocess.py")
-TRAIN_SCRIPT = os.path.join(BASE_DIR, "src", "train_xgb.py")
+TRAIN_SCRIPT = os.path.join(BASE_DIR, "src", "train.py")
 
 
 def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: str) -> Pipeline:
@@ -183,6 +184,7 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
         steps=[step_process, step_train, step_register],
         sagemaker_session=pipeline_session,
     )
+
 
 
 if __name__ == "__main__":
