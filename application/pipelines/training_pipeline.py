@@ -1,3 +1,4 @@
+import os
 import argparse
 import boto3
 from sagemaker.core import image_uris
@@ -16,6 +17,11 @@ from sagemaker.mlops.workflow.steps import ProcessingStep, TrainingStep
 from sagemaker.serve.model_builder import ModelBuilder
 from sagemaker.train import ModelTrainer
 from sagemaker.train.configs import Compute, InputData, OutputDataConfig
+
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+PREPROCESS_SCRIPT = os.path.join(BASE_DIR, "src", "preprocess.py")
+
 
 
 def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: str) -> Pipeline:
@@ -51,7 +57,7 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
     step_process = ProcessingStep(
         name="PreprocessData",
         step_args=processor.run(
-            code="src/preprocess.py",
+            code=PREPROCESS_SCRIPT,
             inputs=[
                 ProcessingInput(
                     input_name="raw-data",

@@ -30,11 +30,25 @@ permissions:
   id-token: write
   pull-requests: write
 
+# env:
+#   AWS_REGION: "us-east-2"
+#   ROLE_TO_ASSUME: "arn:aws:iam::927765266034:role/dealstands-dev-oidc"# Has to be team token not enterprise one
+#   TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+#   TERRAFORM_DIRECTORY: "terraform"
+
 env:
   AWS_REGION: "us-east-2"
-  ROLE_TO_ASSUME: "arn:aws:iam::927765266034:role/dealstands-dev-oidc"# Has to be team token not enterprise one
+  AWS_DEFAULT_REGION: "us-east-2"
+  ROLE_TO_ASSUME: "arn:aws:iam::927765266034:role/dealstands-dev-oidc"
+  SAGEMAKER_EXEC_ROLE_ARN: "arn:aws:iam::927765266034:role/test-mlops_on_aws-use2-sagemaker-exec-role"
+  S3_BUCKET: "cesar5000"
+  MODEL_PACKAGE_GROUP: "CESAR_MODEL_PACKAGE_GROUP"
+  ENDPOINT_NAME: "cesar-realtime-endpoint"
+  SMUS_DOMAIN_ID: "dzd-575hmbtf03jcdl"
+  SMUS_PROJECT_ID: "drit6o2h155221"
   TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
   TERRAFORM_DIRECTORY: "terraform"
+
 
 
 jobs: 
@@ -67,6 +81,16 @@ jobs:
 
 
       #==========================================
+
+      # 1. Authenticate GitHub Actions via OIDC
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -75,16 +99,17 @@ jobs:
       - name: Install dependencies
         run: pip install -r application/requirements.txt
 
+
       - name: Upsert & Run Training Pipeline
         if: ${{ github.event_name == 'push' || github.event.inputs.run_training == 'true' }}
         run: |
           python application/pipelines/training_pipeline.py \
             --region "$AWS_REGION" \
-            --role-arn "$ROLE_TO_ASSUME" \
-            --bucket "logic-mlops-use2-aa-dev-s3" \
-            --model-group "CESAR_MODEL_PACKAGE_GROUP" \
-            --domain-id "dzd-575hmbtf03jcdl" \
-            --project-id "drit6o2h155221" \
+            --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
+            --bucket "$S3_BUCKET" \
+            --model-group "$MODEL_PACKAGE_GROUP" \
+            --domain-id "$SMUS_DOMAIN_ID" \
+            --project-id "$SMUS_PROJECT_ID" \
             --wait
 
       # - name: Create or Update Real-Time Endpoint
