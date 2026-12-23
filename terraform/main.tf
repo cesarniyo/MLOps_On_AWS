@@ -138,7 +138,7 @@ resource "awscc_datazone_user_profile" "admin_user" {
 # 3c. Add yourself as PROJECT_OWNER so the project appears in the UI
 resource "awscc_datazone_project_membership" "admin_membership" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
-  project_identifier = awscc_datazone_project.ml_project_v2.project_id
+  project_identifier = awscc_datazone_project.ml_project_v3.project_id
   designation        = "PROJECT_OWNER"
 
   member = {
