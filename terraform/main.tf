@@ -148,6 +148,19 @@ resource "awscc_datazone_project_profile" "ml_profile" {
 #   }
 # }
 
+
+removed {
+  from = awscc_datazone_project.ml_project_v4
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+
+
+
+
 # 4. Underlying SageMaker Domain with 1-Hour (60 min) Idle Shutdown
 resource "aws_sagemaker_domain" "compute_domain" {
   domain_name = "smus-compute-domain"
