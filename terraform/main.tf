@@ -44,6 +44,22 @@ data "aws_datazone_environment_blueprint" "tooling" {
 }
 
 
+
+# Add temporarily to main.tf (while removing the old tooling_blueprint_grant block)
+removed {
+  from = awscc_datazone_policy_grant.tooling_blueprint_grant
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+
+
+
+
+
+
 # 1d. Grant permission for projects to create environments from the Tooling blueprint
 resource "awscc_datazone_policy_grant" "tooling_blueprint_grant" {
   domain_identifier = aws_datazone_domain.unified_studio.id
@@ -139,6 +155,14 @@ resource "awscc_datazone_user_profile" "admin_user" {
   status            = "ACTIVATED"
 }
 
+resource "awscc_datazone_user_profile" "cicd_role_user" {
+  domain_identifier = aws_datazone_domain.unified_studio.id
+  user_identifier   = "arn:aws:iam::927765266034:role/dealstands-dev-oidc"
+  user_type         = "IAM_ROLE"
+  status            = "ACTIVATED"
+}
+
+
 # 3c. Add yourself as PROJECT_OWNER so the project appears in the UI
 resource "awscc_datazone_project_membership" "admin_membership" {
   domain_identifier  = aws_datazone_domain.unified_studio.id
@@ -149,7 +173,6 @@ resource "awscc_datazone_project_membership" "admin_membership" {
     user_identifier = awscc_datazone_user_profile.admin_user.user_profile_id
   }
 }
-
 
 
 
