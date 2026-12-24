@@ -2,12 +2,11 @@ import os
 os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-2")
 
 import argparse
+import time
 import boto3
-from sagemaker.core.resources import Model
 from sagemaker.core.transformer import Transformer
 from sagemaker.core.workflow.parameters import ParameterInteger, ParameterString
 from sagemaker.core.workflow.pipeline_context import PipelineSession
-from sagemaker.mlops.workflow.model_step import ModelStep
 from sagemaker.mlops.workflow.pipeline import Pipeline
 from sagemaker.mlops.workflow.steps import TransformStep
 
@@ -24,11 +23,21 @@ def get_latest_approved_model_arn(sm_client, model_package_group: str) -> str:
         raise RuntimeError(f"No Approved model packages found in group '{model_package_group}'.")
     return packages[0]["ModelPackageArn"]
 
+def create_sagemaker_model(sm_client, role_arn: str, model_package_arn: str, tags: list) -> str:
+    model_name = f"mlops-batch-model-{int(time.time())}"
+    sm_client.create_model(
+        ModelName=model_name,
+        PrimaryContainer={"ModelPackageName": model_package_arn},
+        ExecutionRoleArn=role_arn,
+        Tags=tags,
+    )
+    print(f"Created SageMaker Model '{model_name}' from {model_package_arn}")
+    return model_name
+
 def get_inference_pipeline(
     region: str,
-    role_arn: str,
     bucket: str,
-    model_package_arn: str,
+    model_name: str,
 ) -> Pipeline:
     boto_session = boto3.Session(region_name=region)
     pipeline_session = PipelineSession(boto_session=boto_session, default_bucket=bucket)
@@ -50,20 +59,8 @@ def get_inference_pipeline(
         default_value=1,
     )
 
-    # Step 1: Create SageMaker Model from Approved Model Registry Package (SDK v3)
-    step_create_model = ModelStep(
-        name="CreateInferenceModel",
-        step_args=Model.create(
-            model_name="mlops-batch-inference-model",
-            primary_container={"model_package_name": model_package_arn},
-            execution_role_arn=role_arn,
-            sagemaker_session=pipeline_session,
-        ),
-    )
-
-    # Step 2: Run Batch Transform Scoring
     transformer = Transformer(
-        model_name=step_create_model.properties.ModelName,
+        model_name=model_name,
         instance_type=transform_instance_type,
         instance_count=transform_instance_count,
         output_path=batch_output_uri,
@@ -89,7 +86,7 @@ def get_inference_pipeline(
             transform_instance_type,
             transform_instance_count,
         ],
-        steps=[step_create_model, step_transform],
+        steps=[step_transform],
         sagemaker_session=pipeline_session,
     )
 
@@ -104,9 +101,6 @@ if __name__ == "__main__":
     parser.add_argument("--project-id", default="")
     args = parser.parse_args()
 
-    sm_client = boto3.client("sagemaker", region_name=args.region)
-    model_arn = get_latest_approved_model_arn(sm_client, args.model_group)
-
     tags = []
     if args.domain_id and args.project_id:
         tags = [
@@ -114,7 +108,11 @@ if __name__ == "__main__":
             {"Key": "AmazonDataZoneProject", "Value": args.project_id},
         ]
 
-    pipeline = get_inference_pipeline(args.region, args.role_arn, args.bucket, model_arn)
+    sm_client = boto3.client("sagemaker", region_name=args.region)
+    model_arn = get_latest_approved_model_arn(sm_client, args.model_group)
+    model_name = create_sagemaker_model(sm_client, args.role_arn, model_arn, tags)
+
+    pipeline = get_inference_pipeline(args.region, args.bucket, model_name)
     pipeline.upsert(role_arn=args.role_arn, tags=tags if tags else None)
     print("Upserted mlops-batch-inference-pipeline.")
 
