@@ -86,7 +86,8 @@ resource "aws_iam_role" "sagemaker_exec" {
         }
         Action = [
           "sts:AssumeRole",
-          "sts:TagSession"
+          "sts:TagSession",
+          "sts:SetSourceIdentity"
         ]
       }
     ]
