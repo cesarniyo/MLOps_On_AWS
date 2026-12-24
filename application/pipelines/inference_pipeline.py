@@ -5,7 +5,7 @@ import argparse
 import time
 import boto3
 from sagemaker.core.transformer import Transformer
-from sagemaker.core.workflow.parameters import ParameterInteger, ParameterString
+from sagemaker.core.workflow.parameters import ParameterString
 from sagemaker.core.workflow.pipeline_context import PipelineSession
 from sagemaker.mlops.workflow.pipeline import Pipeline
 from sagemaker.mlops.workflow.steps import TransformStep
@@ -50,19 +50,11 @@ def get_inference_pipeline(
         name="BatchOutputUri",
         default_value=f"s3://{bucket}/data/batch-output/",
     )
-    transform_instance_type = ParameterString(
-        name="TransformInstanceType",
-        default_value="ml.m5.large",
-    )
-    transform_instance_count = ParameterInteger(
-        name="TransformInstanceCount",
-        default_value=1,
-    )
 
     transformer = Transformer(
         model_name=model_name,
-        instance_type=transform_instance_type,
-        instance_count=transform_instance_count,
+        instance_type="ml.m5.large",
+        instance_count=1,
         output_path=batch_output_uri,
         accept="text/csv",
         assemble_with="Line",
@@ -83,8 +75,6 @@ def get_inference_pipeline(
         parameters=[
             batch_input_uri,
             batch_output_uri,
-            transform_instance_type,
-            transform_instance_count,
         ],
         steps=[step_transform],
         sagemaker_session=pipeline_session,
