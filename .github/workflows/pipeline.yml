@@ -109,46 +109,46 @@ jobs:
         run: pip install -r application/requirements.txt
 
 
-      - name: Upsert & Run Training Pipeline
-        if: ${{ github.event_name == 'push' || github.event.inputs.run_training == 'true' }}
-        run: |
-          python application/pipelines/training_pipeline.py \
-            --region "$AWS_REGION" \
-            --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
-            --bucket "$S3_BUCKET" \
-            --model-group "$MODEL_PACKAGE_GROUP" \
-            --domain-id "$SMUS_DOMAIN_ID" \
-            --project-id "$SMUS_PROJECT_ID" \
-            --wait
-
-
-      - name: Create or Update Real-Time & Serverless Endpoints
-        if: ${{ github.event_name == 'push' || github.event.inputs.deploy_realtime_endpoint == 'true' || github.event.inputs.deploy_serverless_endpoint == 'true' }}
-        run: |
-          python application/pipelines/deploy_endpoint.py \
-            --region "$AWS_REGION" \
-            --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
-            --bucket "$S3_BUCKET" \
-            --model-group "$MODEL_PACKAGE_GROUP" \
-            --realtime-endpoint-name "$ENDPOINT_NAME" \
-            --serverless-endpoint-name "mlops-serverless-endpoint" \
-            --instance-type "ml.t2.medium" \
-            --deploy-realtime "${{ github.event_name == 'push' && 'true' || github.event.inputs.deploy_realtime_endpoint }}" \
-            --deploy-serverless "${{ github.event_name == 'push' && 'true' || github.event.inputs.deploy_serverless_endpoint }}" \
-            --domain-id "$SMUS_DOMAIN_ID" \
-            --project-id "$SMUS_PROJECT_ID"
-
-
-      # - name: Upsert (and Optionally Run) Batch Inference Pipeline
+      # - name: Upsert & Run Training Pipeline
+      #   if: ${{ github.event_name == 'push' || github.event.inputs.run_training == 'true' }}
       #   run: |
-      #     python application/pipelines/inference_pipeline.py \
+      #     python application/pipelines/training_pipeline.py \
       #       --region "$AWS_REGION" \
-      #       --role-arn "$SAGEMAKER_ROLE_ARN" \
+      #       --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
       #       --bucket "$S3_BUCKET" \
       #       --model-group "$MODEL_PACKAGE_GROUP" \
-      #       --execute "${{ github.event.inputs.run_batch_inference || 'false' }}" \
+      #       --domain-id "$SMUS_DOMAIN_ID" \
+      #       --project-id "$SMUS_PROJECT_ID" \
+      #       --wait
+
+
+      # - name: Create or Update Real-Time & Serverless Endpoints
+      #   if: ${{ github.event_name == 'push' || github.event.inputs.deploy_realtime_endpoint == 'true' || github.event.inputs.deploy_serverless_endpoint == 'true' }}
+      #   run: |
+      #     python application/pipelines/deploy_endpoint.py \
+      #       --region "$AWS_REGION" \
+      #       --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
+      #       --bucket "$S3_BUCKET" \
+      #       --model-group "$MODEL_PACKAGE_GROUP" \
+      #       --realtime-endpoint-name "$ENDPOINT_NAME" \
+      #       --serverless-endpoint-name "mlops-serverless-endpoint" \
+      #       --instance-type "ml.t2.medium" \
+      #       --deploy-realtime "${{ github.event_name == 'push' && 'true' || github.event.inputs.deploy_realtime_endpoint }}" \
+      #       --deploy-serverless "${{ github.event_name == 'push' && 'true' || github.event.inputs.deploy_serverless_endpoint }}" \
       #       --domain-id "$SMUS_DOMAIN_ID" \
       #       --project-id "$SMUS_PROJECT_ID"
+
+
+      - name: Upsert (and Optionally Run) Batch Inference Pipeline
+        run: |
+          python application/pipelines/inference_pipeline.py \
+            --region "$AWS_REGION" \
+            --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
+            --bucket "$S3_BUCKET" \
+            --model-group "$MODEL_PACKAGE_GROUP" \
+            --execute "${{ github.event.inputs.run_batch_inference || 'false' }}" \
+            --domain-id "$SMUS_DOMAIN_ID" \
+            --project-id "$SMUS_PROJECT_ID"
 
 
 

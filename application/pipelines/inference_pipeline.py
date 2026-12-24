@@ -1,13 +1,15 @@
+import os
+os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-2")
+
 import argparse
 import boto3
+from sagemaker.core.resources import Model
 from sagemaker.core.transformer import Transformer
 from sagemaker.core.workflow.parameters import ParameterInteger, ParameterString
 from sagemaker.core.workflow.pipeline_context import PipelineSession
 from sagemaker.mlops.workflow.model_step import ModelStep
 from sagemaker.mlops.workflow.pipeline import Pipeline
 from sagemaker.mlops.workflow.steps import TransformStep
-from sagemaker.serve.model_builder import ModelBuilder
-
 
 def get_latest_approved_model_arn(sm_client, model_package_group: str) -> str:
     response = sm_client.list_model_packages(
@@ -21,7 +23,6 @@ def get_latest_approved_model_arn(sm_client, model_package_group: str) -> str:
     if not packages:
         raise RuntimeError(f"No Approved model packages found in group '{model_package_group}'.")
     return packages[0]["ModelPackageArn"]
-
 
 def get_inference_pipeline(
     region: str,
@@ -49,15 +50,15 @@ def get_inference_pipeline(
         default_value=1,
     )
 
-    # Step 1: Create SageMaker Model from Approved Model Registry Package
-    model_builder = ModelBuilder(
-        model_package_arn=model_package_arn,
-        role_arn=role_arn,
-        sagemaker_session=pipeline_session,
-    )
+    # Step 1: Create SageMaker Model from Approved Model Registry Package (SDK v3)
     step_create_model = ModelStep(
         name="CreateInferenceModel",
-        step_args=model_builder.create(instance_type=transform_instance_type),
+        step_args=Model.create(
+            model_name="mlops-batch-inference-model",
+            primary_container={"model_package_name": model_package_arn},
+            execution_role_arn=role_arn,
+            sagemaker_session=pipeline_session,
+        ),
     )
 
     # Step 2: Run Batch Transform Scoring
@@ -92,13 +93,12 @@ def get_inference_pipeline(
         sagemaker_session=pipeline_session,
     )
 
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--region", default="us-east-2")
     parser.add_argument("--role-arn", required=True)
     parser.add_argument("--bucket", default="cesar5000")
-    parser.add_argument("--model-group", default="mlops-prod-models")
+    parser.add_argument("--model-group", default="mlops-model-package-group")
     parser.add_argument("--execute", default="false")
     parser.add_argument("--domain-id", default="")
     parser.add_argument("--project-id", default="")
