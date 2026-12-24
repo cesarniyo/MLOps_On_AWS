@@ -127,7 +127,7 @@ jobs:
         run: |
           python application/pipelines/deploy_endpoint.py \
             --region "$AWS_REGION" \
-            --role-arn "$SAGEMAKER_ROLE_ARN" \
+            --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
             --bucket "$S3_BUCKET" \
             --model-group "$MODEL_PACKAGE_GROUP" \
             --realtime-endpoint-name "$ENDPOINT_NAME" \
@@ -137,7 +137,6 @@ jobs:
             --deploy-serverless "${{ github.event_name == 'push' && 'true' || github.event.inputs.deploy_serverless_endpoint }}" \
             --domain-id "$SMUS_DOMAIN_ID" \
             --project-id "$SMUS_PROJECT_ID"
-
 
 
       # - name: Upsert (and Optionally Run) Batch Inference Pipeline
