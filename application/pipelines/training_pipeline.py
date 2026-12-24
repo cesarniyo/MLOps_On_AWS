@@ -187,42 +187,6 @@ def get_pipeline(region: str, role_arn: str, bucket: str, model_package_group: s
 
 
 
-# if __name__ == "__main__":
-#     parser = argparse.ArgumentParser()
-#     parser.add_argument("--region", default="us-east-2")
-#     parser.add_argument("--role-arn", required=True)
-#     parser.add_argument("--bucket", default="cesar5000")
-#     parser.add_argument("--model-group", default="mlops-prod-models")
-#     parser.add_argument("--domain-id", default="")
-#     parser.add_argument("--project-id", default="")
-#     parser.add_argument("--wait", action="store_true")
-#     args = parser.parse_args()
-
-#     tags = []
-#     if args.domain_id and args.project_id:
-#         tags = [
-#             {"Key": "AmazonDataZoneDomain", "Value": args.domain_id},
-#             {"Key": "AmazonDataZoneProject", "Value": args.project_id},
-#         ]
-
-#     pipeline = get_pipeline(args.region, args.role_arn, args.bucket, args.model_group)
-#     pipeline.upsert(role_arn=args.role_arn, tags=tags if tags else None)
-#     execution = pipeline.start()
-#     print(f"Started training pipeline execution: {execution.arn}")
-
-#     if args.wait:
-#         try:
-#             execution.wait()
-#             print("Training pipeline execution completed.")
-#         except Exception as e:
-#             print(f"\nPipeline execution failed: {e}\n--- Step Details ---")
-#             for step in execution.list_steps():
-#                 if step.get("StepStatus") == "Failed":
-#                     print(f"Failed Step: {step.get('StepName')}")
-#                     print(f"Failure Reason: {step.get('FailureReason')}")
-#             raise
-
-
 def ensure_model_package_group(region: str, group_name: str, tags: list):
     sm_client = boto3.client("sagemaker", region_name=region)
     try:
