@@ -85,28 +85,28 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v3 
 
-      # - name: Run Dev Action
-      #   uses:  ./.github/actions/dev      
+      - name: Run Dev Action
+        uses:  ./.github/actions/dev      
 
 
-      #==========================================
+      # #==========================================
 
-      # 1. Authenticate GitHub Actions via OIDC
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.ROLE_TO_ASSUME }}
-          aws-region: ${{ env.AWS_REGION }}
+      # # 1. Authenticate GitHub Actions via OIDC
+      # - name: Configure AWS Credentials
+      #   uses: aws-actions/configure-aws-credentials@v4
+      #   with:
+      #     role-to-assume: ${{ env.ROLE_TO_ASSUME }}
+      #     aws-region: ${{ env.AWS_REGION }}
 
 
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+      # - name: Set up Python
+      #   uses: actions/setup-python@v5
+      #   with:
+      #     python-version: '3.11'
 
-      - name: Install dependencies
-        run: pip install -r application/requirements.txt
+      # - name: Install dependencies
+      #   run: pip install -r application/requirements.txt
 
 
       # - name: Upsert & Run Training Pipeline
@@ -139,16 +139,16 @@ jobs:
       #       --project-id "$SMUS_PROJECT_ID"
 
 
-      - name: Upsert (and Optionally Run) Batch Inference Pipeline
-        run: |
-          python application/pipelines/inference_pipeline.py \
-            --region "$AWS_REGION" \
-            --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
-            --bucket "$S3_BUCKET" \
-            --model-group "$MODEL_PACKAGE_GROUP" \
-            --execute "${{ github.event.inputs.run_batch_inference || 'false' }}" \
-            --domain-id "$SMUS_DOMAIN_ID" \
-            --project-id "$SMUS_PROJECT_ID"
+      # - name: Upsert (and Optionally Run) Batch Inference Pipeline
+      #   run: |
+      #     python application/pipelines/inference_pipeline.py \
+      #       --region "$AWS_REGION" \
+      #       --role-arn "$SAGEMAKER_EXEC_ROLE_ARN" \
+      #       --bucket "$S3_BUCKET" \
+      #       --model-group "$MODEL_PACKAGE_GROUP" \
+      #       --execute "${{ github.event.inputs.run_batch_inference || 'false' }}" \
+      #       --domain-id "$SMUS_DOMAIN_ID" \
+      #       --project-id "$SMUS_PROJECT_ID"
 
 
 
